@@ -1,0 +1,2 @@
+model_terpilih,training,testing,prediksi,batas_q33_training,batas_q66_training,fitur,jumlah_training,jumlah_testing,jumlah_event_prediksi_2019,jumlah_titik_fire_2019
+XGBoost,2014-2017,2018,2019,13.6000004,40.0999985,"Peat, Region, FIRST_subst_r, MIN_acq_mnt, MIN_yday, POINT_X, POINT_Y, landcover",102551,14757,23020,78994

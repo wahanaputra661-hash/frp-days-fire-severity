@@ -1,0 +1,6 @@
+
+.venv/
+__pycache__/
+*.pyc
+
+machine_learning/frp_outputs/artefak_aplikasi/*.pkl

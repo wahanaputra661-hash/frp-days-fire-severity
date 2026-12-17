@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>FRP Days — Klasifikasi Keparahan Kebakaran</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="FRP Days Beranda">
+      <span class="brand-icon" aria-hidden="true">FRP</span>
+      <span>FRP<span>Days</span></span>
+    </a>
+    <nav aria-label="Navigasi utama">
+      <a class="active" href="#beranda">Beranda</a>
+      <a href="#peta">Peta 2019</a>
+      <a href="#model">Model</a>
+      <a href="#tentang">Tentang</a>
+    </nav>
+  </header>
+
+  <main id="beranda">
+    <section class="hero">
+      <h1>Klasifikasi Keparahan Kebakaran Hutan dan Lahan di <span>Indonesia</span></h1>
+      <p>Perkirakan kelas keparahan (Rendah, Sedang, atau Tinggi) suatu kejadian kebakaran dari lokasi, waktu, dan kondisi lahan pada titik awal api.</p>
+    </section>
+
+    <div class="workspace-band"><section class="workspace" id="klasifikasi">
+      <div class="panel input-panel">
+        <h2>Input Kejadian</h2>
+        <div class="mode-tabs" role="tablist" aria-label="Cara memilih lokasi">
+          <button id="modeCoord" class="mode-tab" type="button" role="tab">Koordinat</button>
+          <button id="modeMap" class="mode-tab active" type="button" role="tab">Pilih di peta</button>
+        </div>
+        <div id="pickMapBox" class="pick-box">
+          <div id="pickMap" class="pick-map"></div>
+          <p class="pick-note">Klik pada peta untuk memilih lokasi titik api pertama (wilayah Indonesia).</p>
+        </div>
+        <form id="predictForm" novalidate>
+          <div class="field-grid">
+            <div class="field">
+              <label for="tanggal">Tanggal deteksi pertama</label>
+              <input id="tanggal" name="tanggal" type="date" min="2014-01-01" max="2030-12-31" required>
+            </div>
+            <div class="field">
+              <label for="longitude">Bujur (longitude)</label>
+              <input id="longitude" name="longitude" type="number" step="any" placeholder="contoh: 113.92" required>
+            </div>
+            <div class="field">
+              <label for="latitude">Lintang (latitude)</label>
+              <input id="latitude" name="latitude" type="number" step="any" placeholder="contoh: -2.21" required>
+            </div>
+          </div>
+          <div id="categoricalFields" class="field-grid"></div>
+          <div class="input-meta">
+            <span id="inputHint">Kolom atribut lahan boleh dibiarkan pada pilihan awal; hasilnya menjadi perkiraan.</span>
+            <span id="modelInfo"></span>
+          </div>
+          <div class="actions">
+            <button id="analyzeBtn" type="submit"><span class="search-icon" aria-hidden="true"></span><span id="buttonText">Klasifikasikan</span></button>
+            <button id="clearBtn" class="clear-button" type="button">Hapus</button>
+          </div>
+          <p id="errorMessage" class="error" role="alert"></p>
+        </form>
+      </div>
+
+      <div class="panel result-panel" aria-live="polite">
+        <h2>Hasil Klasifikasi</h2>
+        <div id="resultEmpty" class="result-empty">
+          <p>Pilih lokasi di peta atau isi koordinat, lalu tekan <b>Klasifikasikan</b>. Kelas keparahan dan probabilitasnya muncul di sini.</p>
+        </div>
+        <div id="resultSection" class="result-section hidden">
+          <div id="resultCard" class="result-card">
+            <div class="result-label">KELAS KEPARAHAN</div>
+            <div id="categoryBadge" class="category-badge">—</div>
+            <p id="categoryDescription" class="category-description"></p>
+          </div>
+          <div id="resultMeta" class="result-meta"></div>
+          <div class="text-details">
+            <div class="detail-row">
+              <span class="detail-label">Probabilitas tiap kelas</span>
+              <div id="probabilityList" class="prob-list"></div>
+            </div>
+            <div class="detail-row"><span class="detail-label">Hasil menurut tiap metode</span><div id="compareList" class="recap-grid"></div></div>
+            <div class="detail-row"><span class="detail-label">Atribut titik</span><div id="inputRecap" class="recap-grid"></div></div>
+            <div class="detail-row"><span class="detail-label">Lokasi pada peta</span><div id="resultMap" class="result-map"></div></div>
+            <div class="detail-row"><span class="detail-label">Hasil utama dari</span><p id="modelName">—</p></div>
+          </div>
+          <p class="map-link"><a href="#peta" id="seeOnMap">Lihat titik ini pada peta prediksi 2019 &rarr;</a></p>
+          <p class="disclaimer">Catatan: hasil merupakan prediksi model machine learning pada tingkat kejadian dan bukan pengukuran langsung. Model dilatih dari data 2014–2017 dan diuji pada data 2018.</p>
+        </div>
+      </div>
+    </section></div>
+
+    <section id="kelas" class="categories">
+      <h2>Kategori Keparahan</h2>
+      <div class="category-grid">
+        <article class="category-item low"><span class="category-symbol">1</span><div><h3>Rendah</h3><p id="descLow">Nilai FRP_Days pada sepertiga terbawah data latih.</p></div></article>
+        <article class="category-item mid"><span class="category-symbol">2</span><div><h3>Sedang</h3><p id="descMid">Nilai FRP_Days pada sepertiga tengah data latih.</p></div></article>
+        <article class="category-item high"><span class="category-symbol">3</span><div><h3>Tinggi</h3><p id="descHigh">Nilai FRP_Days pada sepertiga teratas data latih.</p></div></article>
+      </div>
+    </section>
+
+    <section id="peta" class="map-section">
+      <h2>Peta Prediksi Tahun 2019</h2>
+      <p class="section-note">Peta dapat digeser dan diperbesar. Kelas keparahan dapat dinyalakan atau dimatikan, dan titik dapat diklik untuk melihat detailnya.</p>
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" role="tab" data-src="peta/peta_interaktif_ignition_2019.html">Titik ignition</button>
+        <button class="tab" type="button" role="tab" data-src="peta/peta_interaktif_seluruh_titik_2019.html">Seluruh titik api</button>
+      </div>
+      <iframe id="mapFrame" class="map-frame" title="Peta prediksi 2019" src="{{ url_for('static', filename='peta/peta_interaktif_ignition_2019.html') }}"></iframe>
+    </section>
+
+    <section id="model" class="model-section hidden">
+      <h2>Performa Model</h2>
+      <p class="section-note" id="evalNote"></p>
+      <div class="table-wrap">
+        <table id="evalTable">
+          <thead><tr><th>Model</th><th>Accuracy</th><th>Precision (macro)</th><th>Recall (macro)</th><th>F1 (macro)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tentang" class="about">
+      <h2>Tentang Aplikasi</h2>
+      <p>Aplikasi ini mengklasifikasikan keparahan kebakaran hutan dan lahan di Indonesia berdasarkan nilai FRP_Days, yaitu total Fire Radiative Power dikalikan lama kejadian dalam hari. Fitur yang dipakai hanya atribut yang sudah diketahui pada titik awal api (ignition), yaitu lokasi, waktu, dan kondisi lahan, sehingga tidak memuat informasi yang baru diketahui setelah kebakaran berkembang. Data dibagi secara temporal: latih 2014–2017, uji 2018, dan prediksi 2019.</p>
+    </section>
+  </main>
+  <footer>© FRP Days · Klasifikasi keparahan kebakaran hutan dan lahan</footer>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
